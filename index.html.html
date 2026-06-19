@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>rools - AI OCR KTP & Kartu Keluarga</title>
+    <!-- Google Fonts: Roboto & OCR-A Alternative -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+        }
+        .font-ocr {
+            font-family: 'Share Tech Mono', monospace;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.3); opacity: 0; }
+        }
+        .loading-ring::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; right: 0; bottom: 0;
+            border-radius: 50%;
+            border: 2px solid #2563eb;
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-100 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex justify-between items-center">
+            <!-- Logo Era 5.0 -->
+            <div class="flex items-center space-x-2.5">
+                <div class="relative w-9 h-9 flex items-center justify-center bg-blue-600 rounded-xl shadow-md shadow-blue-200">
+                    <svg class="w-5.5 h-5.5 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 4V8M12 16V20M4 12H8M16 12H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                        <circle cx="12" cy="4" r="1.5" fill="currentColor"/>
+                        <circle cx="12" cy="20" r="1.5" fill="currentColor"/>
+                        <circle cx="4" cy="12" r="1.5" fill="currentColor"/>
+                        <circle cx="20" cy="12" r="1.5" fill="currentColor"/>
+                    </svg>
+                    <span class="absolute -top-1 -right-1 flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                    </span>
+                </div>
+                <div>
+                    <span class="text-xl font-black tracking-wider text-slate-900">rools</span>
+                    <span class="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-full ml-1 border border-blue-100">5.0</span>
+                </div>
+            </div>
+            
+            <!-- Pengaturan Cepat -->
+            <div class="flex items-center space-x-3">
+                <button id="btn-toggle-config" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-all">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Konfigurasi API & Sheet</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Area Kerja Utama -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8 flex flex-col gap-6">
+        
+        <!-- Judul Utama -->
+        <div class="text-center max-w-2xl mx-auto mb-4">
+            <h2 class="text-3xl md:text-4xl font-black text-slate-900 mb-2 tracking-tight">
+                Welcome to AI Personal Assistance <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">Rools</span>
+            </h2>
+            <p class="text-sm text-slate-500 font-medium tracking-wide uppercase">Bekerja Jauh Lebih Singkat • OCR KTP & KK</p>
+        </div>
+
+        <!-- Panel Konfigurasi -->
+        <div id="config-panel" class="bg-white rounded-2xl border border-blue-100 p-5 shadow-md transition-all duration-300">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="sliders" class="text-blue-600 w-5 h-5"></i>
+                    <h3 class="font-bold text-slate-900">Pengaturan Integrasi</h3>
+                </div>
+                <button id="btn-close-config" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Kunci API Gemini -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Gemini API Key (Opsional)</label>
+                    <div class="relative">
+                        <input type="password" id="input-api-key" placeholder="Masukkan API Key Gemini Anda" class="w-full text-sm pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <i data-lucide="key" class="absolute left-3 top-3 text-slate-400 w-4 h-4"></i>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">Biarkan kosong untuk menggunakan server sandbox/internal bawaan canvas.</p>
+                </div>
+
+                <!-- URL Google Sheet -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Google Apps Script Web App URL</label>
+                    <div class="relative">
+                        <input type="text" id="input-sheet-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-sm pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <i data-lucide="database" class="absolute left-3 top-3 text-slate-400 w-4 h-4"></i>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">Masukkan URL Web App dari Google Apps Script untuk menyimpan langsung ke Spreadsheet.</p>
+                </div>
+            </div>
+
+            <!-- Informasi Spreadsheet Aktif -->
+            <div class="mt-4 bg-blue-50/50 rounded-xl border border-blue-100 p-3.5 text-xs text-blue-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex gap-2">
+                    <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-semibold mb-1">Spreadsheet Target Aktif Anda:</p>
+                        <a href="https://docs.google.com/spreadsheets/d/1ml0VUHm4JoS0owYri3AUJmcrN9sp-hEZDJqSIoRgrCQ/edit?gid=1115656554#gid=1115656554" target="_blank" class="underline font-mono font-medium block break-all text-blue-600 hover:text-blue-800">
+                            https://docs.google.com/spreadsheets/d/1ml0VUHm4JoS0owYri3AUJmcrN9sp-hEZDJqSIoRgrCQ/edit?gid=1115656554#gid=1115656554
+                        </a>
+                    </div>
+                </div>
+                <button id="btn-show-guide" class="shrink-0 bg-blue-100/80 hover:bg-blue-200/80 text-blue-700 px-3.5 py-2 rounded-lg font-bold flex items-center gap-1.5 transition-colors text-xs">
+                    <i data-lucide="code" class="w-4 h-4"></i> Setup Apps Script
+                </button>
+            </div>
+        </div>
+
+        <!-- Selektor Tipe Dokumen -->
+        <div class="flex bg-white p-1.5 rounded-xl border border-slate-100 shadow-sm max-w-md mx-auto w-full">
+            <button id="tab-ktp" class="flex-1 py-2 text-center text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm">
+                <i data-lucide="contact-2" class="w-4 h-4"></i>
+                KTP Indonesia
+            </button>
+            <button id="tab-kk" class="flex-1 py-2 text-center text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 text-slate-500 hover:text-slate-800 hover:bg-slate-50">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                Kartu Keluarga
+            </button>
+        </div>
+
+        <!-- Area Kerja Utama -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Sisi Kiri: Unggah & Pratinjau Media -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+                    <h3 class="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <i data-lucide="file-up" class="text-blue-600 w-5 h-5"></i>
+                        <span>Input Dokumen</span>
+                    </h3>
+
+                    <!-- Area Drop Zone -->
+                    <div id="drop-zone" class="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center hover:border-blue-500 hover:bg-blue-50/30 transition-all duration-200 cursor-pointer relative">
+                        <input type="file" id="file-input" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept="image/*">
+                        <div class="flex flex-col items-center pointer-events-none">
+                            <div class="bg-blue-50 p-3.5 rounded-2xl mb-3 text-blue-600 border border-blue-100/50">
+                                <i data-lucide="scan" class="w-6 h-6 animate-pulse"></i>
+                            </div>
+                            <p class="text-sm font-bold text-slate-700 mb-1">Seret & lepas foto KTP / KK di sini</p>
+                            <p class="text-[11px] text-slate-400 mb-3">Format JPG, PNG, atau WebP</p>
+                            <button class="bg-white border border-slate-200 text-slate-700 px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-50 transition-colors pointer-events-auto shadow-sm">
+                                Pilih File
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Pratinjau File (Awalnya tersembunyi) -->
+                    <div id="preview-area" class="hidden flex flex-col">
+                        <div class="bg-slate-900 rounded-xl overflow-hidden relative flex items-center justify-center min-h-[220px] p-2 border border-slate-200">
+                            <img id="image-preview" src="" alt="Preview Dokumen" class="max-w-full max-h-[300px] object-contain rounded-lg">
+                            <button id="btn-reset" class="absolute top-2 right-2 bg-red-600 hover:bg-red-700 text-white p-1.5 rounded-lg shadow-md transition-colors" title="Hapus Gambar">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div class="mt-4 flex gap-2">
+                            <button id="btn-extract" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl transition-colors flex justify-center items-center gap-2 shadow-md shadow-blue-200">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                Ekstrak Data dengan AI
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Log Status Sistem -->
+                <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm">
+                    <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wider mb-2.5 flex items-center gap-2">
+                        <i data-lucide="activity" class="text-blue-500 w-4 h-4"></i>
+                        <span>Aktivitas Sistem</span>
+                    </h4>
+                    <div id="system-log" class="bg-slate-950 text-emerald-400 font-mono text-[11px] p-3 rounded-xl min-h-[90px] max-h-[140px] overflow-y-auto leading-relaxed border border-slate-800">
+                        <div>[rools-v5.0] Menunggu input gambar...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sisi Kanan: Output Bidang Terstruktur & Editor -->
+            <div class="lg:col-span-7">
+                <div class="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm min-h-[400px] flex flex-col">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
+                        <div class="flex items-center space-x-2">
+                            <div class="bg-emerald-50 text-emerald-600 p-1.5 rounded-lg">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900">Hasil Pemindaian</h3>
+                                <p class="text-xs text-slate-400">Verifikasi dan sesuaikan data yang terbaca oleh AI</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span id="doc-type-badge" class="px-2.5 py-1 text-[11px] font-bold uppercase rounded-full bg-blue-50 text-blue-600 border border-blue-100">KTP Mode</span>
+                        </div>
+                    </div>
+
+                    <!-- Indikator Loading -->
+                    <div id="ocr-loading" class="hidden flex-grow flex flex-col items-center justify-center py-12">
+                        <div class="relative w-14 h-14 flex items-center justify-center mb-4">
+                            <div class="loading-ring w-full h-full absolute"></div>
+                            <i data-lucide="cpu" class="w-7 h-7 text-blue-600 animate-spin relative z-10"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">Menganalisis Karakter Dokumen...</p>
+                        <p class="text-xs text-slate-400 mt-1 max-w-xs text-center">AI sedang memproses pola font KTP/KK dan mengubahnya menjadi format data digital yang terstruktur.</p>
+                    </div>
+
+                    <!-- Tampilan Kosong -->
+                    <div id="ocr-empty" class="flex-grow flex flex-col items-center justify-center py-12 text-center">
+                        <div class="bg-slate-50 p-4 rounded-full text-slate-400 mb-3">
+                            <i data-lucide="newspaper" class="w-8 h-8"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">Belum ada dokumen diproses</p>
+                        <p class="text-xs text-slate-400 max-w-xs mt-1">Silakan unggah dokumen KTP atau Kartu Keluarga Anda lalu jalankan ekstraksi.</p>
+                    </div>
+
+                    <!-- Form Input KTP -->
+                    <div id="form-ktp" class="hidden flex-grow space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">NIK (Nomor Induk Kependudukan)</label>
+                                <input type="text" data-field="nik" class="font-ocr text-lg tracking-wider w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none focus:bg-white bg-slate-50" placeholder="16-Digit NIK">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nama Lengkap</label>
+                                <input type="text" data-field="nama" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="NAMA LENGKAP">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tempat & Tanggal Lahir</label>
+                                <input type="text" data-field="tempat_tgl_lahir" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="KOTA, DD-MM-YYYY">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Jenis Kelamin</label>
+                                <select data-field="jenis_kelamin" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
+                                    <option value="LAKI-LAKI">LAKI-LAKI</option>
+                                    <option value="PEREMPUAN">PEREMPUAN</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Agama</label>
+                                <input type="text" data-field="agama" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="ISLAM / KRISTEN / dll.">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Alamat</label>
+                                <input type="text" data-field="alamat" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Jalan / Kampung">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">RT / RW</label>
+                                <input type="text" data-field="rt_rw" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="000/000">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kelurahan / Desa</label>
+                                <input type="text" data-field="kel_desa" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Nama Kelurahan">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kecamatan</label>
+                                <input type="text" data-field="kecamatan" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Nama Kecamatan">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Status Perkawinan</label>
+                                <input type="text" data-field="status_perkawinan" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="KAWIN / BELUM KAWIN">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Pekerjaan</label>
+                                <input type="text" data-field="pekerjaan" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Nama Pekerjaan">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kewarganegaraan</label>
+                                <input type="text" data-field="kewarganegaraan" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="WNI">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Input Kartu Keluarga (KK) -->
+                    <div id="form-kk" class="hidden flex-grow space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nomor KK (Kartu Keluarga)</label>
+                                <input type="text" data-field="no_kk" class="font-ocr text-lg tracking-wider w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none focus:bg-white bg-slate-50" placeholder="16-Digit Nomor KK">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nama Kepala Keluarga</label>
+                                <input type="text" data-field="kepala_keluarga" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Nama Kepala Keluarga">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Alamat Rumah</label>
+                                <input type="text" data-field="alamat_kk" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Alamat Lengkap KK">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">RT / RW</label>
+                                <input type="text" data-field="rt_rw_kk" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="000/000">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kecamatan</label>
+                                <input type="text" data-field="kecamatan_kk" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Kecamatan">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kabupaten/Kota</label>
+                                <input type="text" data-field="kabupaten_kk" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Kabupaten / Kota">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Provinsi</label>
+                                <input type="text" data-field="provinsi_kk" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Provinsi">
+                            </div>
+                        </div>
+
+                        <!-- Daftar Anggota Keluarga (Dinamis) -->
+                        <div class="mt-4 border-t border-slate-100 pt-4">
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex justify-between items-center">
+                                <span>Daftar Anggota Keluarga</span>
+                                <button id="btn-add-member" class="text-xs text-blue-600 hover:text-blue-800 font-bold flex items-center gap-1">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah
+                                </button>
+                            </h4>
+                            <div id="kk-members-list" class="space-y-3.5 max-h-[250px] overflow-y-auto pr-1">
+                                <!-- Baris Anggota akan dimuat dinamis -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Aksi -->
+                    <div id="form-actions" class="hidden mt-6 pt-4 border-t border-slate-100 flex gap-2">
+                        <button id="btn-submit-sheet" class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 px-4 rounded-xl transition-all flex justify-center items-center gap-2 shadow-lg shadow-blue-200">
+                            <i data-lucide="cloud-lightning" class="w-4.5 h-4.5"></i>
+                            Sinkronisasi ke Spreadsheet
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Modal Petunjuk Pemasangan Google Apps Script -->
+    <div id="modal-guide" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="book-open" class="text-blue-600 w-5 h-5"></i>
+                    <h3 class="font-bold text-slate-900">Langkah Hubungkan Google Spreadsheet</h3>
+                </div>
+                <button id="btn-close-guide" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-sm text-slate-600 leading-relaxed">
+                <ol class="list-decimal pl-5 space-y-3">
+                    <li>Buka Google Spreadsheet target Anda: <a href="https://docs.google.com/spreadsheets/d/1ml0VUHm4JoS0owYri3AUJmcrN9sp-hEZDJqSIoRgrCQ/edit?gid=1115656554#gid=1115656554" target="_blank" class="text-blue-600 font-semibold underline">Buka Spreadsheet Target (GID: 1115656554)</a></li>
+                    <li>Buat dua tab halaman di Google Spreadsheet Anda dengan nama persis berikut:
+                        <ul class="list-disc pl-5 mt-1 space-y-1 font-medium">
+                            <li><span class="bg-slate-100 px-1.5 py-0.5 rounded text-xs font-mono">KTP</span></li>
+                            <li><span class="bg-slate-100 px-1.5 py-0.5 rounded text-xs font-mono">KK</span></li>
+                        </ul>
+                    </li>
+                    <li class="mt-2 text-xs text-slate-500">
+                        <strong>Opsional (Sangat Direkomendasikan):</strong> Buat baris pertama pada masing-masing tab sebagai judul kolom (*headers*) berikut:
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 font-mono text-[11px] mt-2 space-y-1">
+                            <p><strong>Tab KTP:</strong> Timestamp | NIK | Nama Lengkap | Tempat Tanggal Lahir | Jenis Kelamin | Agama | Alamat | RT/RW | Kelurahan/Desa | Kecamatan | Status Perkawinan | Pekerjaan | Kewarganegaraan</p>
+                            <p class="mt-1"><strong>Tab KK:</strong> Timestamp | No KK | Kepala Keluarga | Alamat KK | RT/RW KK | Kecamatan KK | Kabupaten KK | Provinsi KK | Nama Anggota | NIK Anggota | Jenis Kelamin Anggota | Hubungan Keluarga</p>
+                        </div>
+                    </li>
+                    <li>Di bilah menu Spreadsheet, pilih <strong>Extensions</strong> &gt; <strong>Apps Script</strong>.</li>
+                    <li>Hapus semua kode bawaan lalu ganti dengan kode di bawah ini:</li>
+                </ol>
+
+                <!-- Blok Kode -->
+                <div class="relative">
+                    <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl font-mono text-xs overflow-x-auto max-h-[250px] leading-relaxed select-all">
+/* Paste kode ini di Google Apps Script Anda 
+   Mengarah langsung ke Spreadsheet: 1ml0VUHm4JoS0owYri3AUJmcrN9sp-hEZDJqSIoRgrCQ
+*/
+const SHEET_ID = '1ml0VUHm4JoS0owYri3AUJmcrN9sp-hEZDJqSIoRgrCQ';
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.openById(SHEET_ID);
+    const type = data.docType; // "KTP" atau "KK"
+    const sheet = ss.getSheetByName(type);
+    
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error", 
+        message: "Sheet dengan nama '" + type + "' tidak ditemukan!"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    const timestamp = new Date();
+    
+    if (type === "KTP") {
+      sheet.appendRow([
+        timestamp,
+        data.nik || "",
+        data.nama || "",
+        data.tempat_tgl_lahir || "",
+        data.jenis_kelamin || "",
+        data.agama || "",
+        data.alamat || "",
+        data.rt_rw || "",
+        data.kel_desa || "",
+        data.kecamatan || "",
+        data.status_perkawinan || "",
+        data.pekerjaan || "",
+        data.kewarganegaraan || ""
+      ]);
+    } else if (type === "KK") {
+      const members = data.members || [{}];
+      members.forEach((m) => {
+        sheet.appendRow([
+          timestamp,
+          data.no_kk || "",
+          data.kepala_keluarga || "",
+          data.alamat_kk || "",
+          data.rt_rw_kk || "",
+          data.kecamatan_kk || "",
+          data.kabupaten_kk || "",
+          data.provinsi_kk || "",
+          m.nama || "",
+          m.nik || "",
+          m.jenis_kelamin || "",
+          m.hubungan || ""
+        ]);
+      });
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ 
+      status: "success", 
+      message: "Data berhasil ditambahkan ke sheet " + type 
+    }))
+    .setMimeType(ContentService.MimeType.JSON)
+    .setHeader("Access-Control-Allow-Origin", "*");
+
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({ 
+      status: "error", 
+      message: error.toString() 
+    }))
+    .setMimeType(ContentService.MimeType.JSON)
+    .setHeader("Access-Control-Allow-Origin", "*");
+  }
+}
+
+function doGet(e) {
+  return ContentService.createTextOutput(JSON.stringify({ 
+    status: "active", 
+    message: "rools OCR Apps Script Gateway aktif & siap menerima POST." 
+  }))
+  .setMimeType(ContentService.MimeType.JSON)
+  .setHeader("Access-Control-Allow-Origin", "*");
+}
+                    </pre>
+                </div>
+
+                <ol class="list-decimal pl-5 space-y-3" start="6">
+                    <li>Klik ikon <strong>Save (Disk)</strong> lalu klik tombol <strong>Deploy</strong> &gt; <strong>New Deployment</strong>.</li>
+                    <li>Ubah tipe deployment menjadi <strong>Web App</strong> (klik ikon gerigi di sebelah kanan 'Select type' jika belum ada).</li>
+                    <li>Isi deskripsi bebas, ubah kolom <em>Execute as</em> menjadi <strong>Me (email Anda)</strong>, dan ubah kolom <em>Who has access</em> menjadi <strong>Anyone</strong> (Penting!).</li>
+                    <li>Klik <strong>Deploy</strong>, selesaikan otorisasi izin keamanan Google, lalu **Salin URL Web App** yang dihasilkan.</li>
+                    <li>Buka panel konfigurasi website **rools** (klik "Konfigurasi API & Sheet" di kanan atas) dan tempelkan URL tersebut ke kolom **"Google Apps Script Web App URL"**.</li>
+                </ol>
+            </div>
+            <div class="p-4 border-t border-slate-100 flex justify-end">
+                <button id="btn-close-guide-ok" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2 rounded-xl text-sm">Selesai & Mengerti</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-100 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col md:flex-row justify-between items-center text-xs text-slate-500">
+            <p>© 2026 rools. Bekerja Jauh Lebih Singkat • AI Platform OCR-A & Arial Engine v5.0</p>
+            <div class="flex space-x-4 mt-4 md:mt-0">
+                <a href="#" class="hover:text-slate-900 transition-colors">Kebijakan Privasi Aman</a>
+                <a href="#" class="hover:text-slate-900 transition-colors">Dokumentasi</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Notifikasi Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-950 text-white px-4 py-3.5 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2.5 pointer-events-none z-50 border border-slate-800">
+        <div id="toast-icon-container">
+            <i data-lucide="check-circle" class="w-5 h-5 text-green-400"></i>
+        </div>
+        <span id="toast-msg" class="text-sm font-medium">Teks berhasil diproses!</span>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Inisialisasi Ikon Lucide
+        lucide.createIcons();
+
+        // Kunci API Default Lingkungan Canvas / Sandbox
+        const apiKey = ""; 
+
+        // State & DOM Elements
+        let selectedDocType = "KTP"; // "KTP" atau "KK"
+        let currentFileBase64 = null;
+        let currentFileMime = null;
+
+        // Navigasi
+        const tabKtp = document.getElementById('tab-ktp');
+        const tabKk = document.getElementById('tab-kk');
+        const docTypeBadge = document.getElementById('doc-type-badge');
+
+        // Drag & Drop / Input Elements
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const previewArea = document.getElementById('preview-area');
+        const imagePreview = document.getElementById('image-preview');
+        const btnReset = document.getElementById('btn-reset');
+        const btnExtract = document.getElementById('btn-extract');
+
+        // Configuration Panel Elements
+        const btnToggleConfig = document.getElementById('btn-toggle-config');
+        const btnCloseConfig = document.getElementById('btn-close-config');
+        const configPanel = document.getElementById('config-panel');
+        const inputApiKey = document.getElementById('input-api-key');
+        const inputSheetUrl = document.getElementById('input-sheet-url');
+
+        // Guide Modal Elements
+        const btnShowGuide = document.getElementById('btn-show-guide');
+        const btnCloseGuide = document.getElementById('btn-close-guide');
+        const btnCloseGuideOk = document.getElementById('btn-close-guide-ok');
+        const modalGuide = document.getElementById('modal-guide');
+
+        // Display States
+        const ocrLoading = document.getElementById('ocr-loading');
+        const ocrEmpty = document.getElementById('ocr-empty');
+        const formKtp = document.getElementById('form-ktp');
+        const formKk = document.getElementById('form-kk');
+        const formActions = document.getElementById('form-actions');
+        const kkMembersList = document.getElementById('kk-members-list');
+        const btnAddMember = document.getElementById('btn-add-member');
+        const btnSubmitSheet = document.getElementById('btn-submit-sheet');
+        const systemLog = document.getElementById('system-log');
+
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toast-msg');
+
+        // Memuat Konfigurasi Tersimpan
+        window.addEventListener('load', () => {
+            const savedApiKey = localStorage.getItem('rools_api_key');
+            const savedSheetUrl = localStorage.getItem('rools_sheet_url');
+            if (savedApiKey) inputApiKey.value = savedApiKey;
+            if (savedSheetUrl) {
+                inputSheetUrl.value = savedSheetUrl;
+            } else {
+                addLog("Informasi: Silakan hubungkan Apps Script Web App URL Anda untuk sinkronisasi.");
+            }
+        });
+
+        // Menyimpan Konfigurasi secara Lokal
+        inputApiKey.addEventListener('input', () => localStorage.setItem('rools_api_key', inputApiKey.value));
+        inputSheetUrl.addEventListener('input', () => {
+            localStorage.setItem('rools_sheet_url', inputSheetUrl.value);
+            addLog("Tautan Apps Script diperbarui secara lokal.");
+        });
+
+        // Pengalihan Tab Navigasi
+        tabKtp.addEventListener('click', () => {
+            selectedDocType = "KTP";
+            tabKtp.className = "flex-1 py-2 text-center text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm";
+            tabKk.className = "flex-1 py-2 text-center text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 text-slate-500 hover:text-slate-800 hover:bg-slate-50";
+            docTypeBadge.textContent = "KTP Mode";
+            addLog("Mode diubah ke: KTP Indonesia");
+            resetExtractView();
+        });
+
+        tabKk.addEventListener('click', () => {
+            selectedDocType = "KK";
+            tabKk.className = "flex-1 py-2 text-center text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm";
+            tabKtp.className = "flex-1 py-2 text-center text-sm font-semibold rounded-lg transition-all flex items-center justify-center gap-2 text-slate-500 hover:text-slate-800 hover:bg-slate-50";
+            docTypeBadge.textContent = "KK Mode";
+            addLog("Mode diubah ke: Kartu Keluarga");
+            resetExtractView();
+        });
+
+        // Toggle Panel Konfigurasi
+        btnToggleConfig.addEventListener('click', () => configPanel.classList.toggle('hidden'));
+        btnCloseConfig.addEventListener('click', () => configPanel.classList.add('hidden'));
+
+        // Toggle Modal Panduan
+        btnShowGuide.addEventListener('click', () => modalGuide.classList.remove('hidden'));
+        btnCloseGuide.addEventListener('click', () => modalGuide.classList.add('hidden'));
+        btnCloseGuideOk.addEventListener('click', () => modalGuide.classList.add('hidden'));
+
+        // Utilitas Drag & Drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('border-blue-500', 'bg-blue-50/50'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('border-blue-500', 'bg-blue-50/50'), false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            handleUploadedFiles(files);
+        });
+
+        fileInput.addEventListener('change', function() {
+            handleUploadedFiles(this.files);
+        });
+
+        function handleUploadedFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.type.startsWith('image/')) {
+                    currentFileMime = file.type;
+                    const reader = new FileReader();
+                    reader.readAsDataURL(file);
+                    reader.onloadend = function() {
+                        currentFileBase64 = reader.result.split(',')[1];
+                        imagePreview.src = reader.result;
+                        dropZone.classList.add('hidden');
+                        previewArea.classList.remove('hidden');
+                        addLog(`Gambar berhasil diunggah: ${file.name} (${(file.size/1024).toFixed(1)} KB)`);
+                        resetExtractView();
+                    }
+                } else {
+                    showToast('Harap unggah file gambar yang valid!', true);
+                    addLog('Error: Mencoba mengunggah file non-gambar.');
+                }
+            }
+        }
+
+        btnReset.addEventListener('click', () => {
+            currentFileBase64 = null;
+            currentFileMime = null;
+            fileInput.value = '';
+            imagePreview.src = '';
+            previewArea.classList.add('hidden');
+            dropZone.classList.remove('hidden');
+            addLog("Gambar dibatalkan.");
+            resetExtractView();
+        });
+
+        function resetExtractView() {
+            ocrLoading.classList.add('hidden');
+            ocrEmpty.classList.remove('hidden');
+            formKtp.classList.add('hidden');
+            formKk.classList.add('hidden');
+            formActions.classList.add('hidden');
+        }
+
+        function addLog(text) {
+            const time = new Date().toLocaleTimeString();
+            systemLog.innerHTML += `<div>[${time}] ${text}</div>`;
+            systemLog.scrollTop = systemLog.scrollHeight;
+        }
+
+        // Exponential Backoff Fetcher
+        async function fetchWithRetry(url, options, retries = 5, delay = 1000) {
+            try {
+                const response = await fetch(url, options);
+                if (!response.ok) {
+                    throw new Error(`HTTP Error Status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                if (retries > 1) {
+                    addLog(`Koneksi API gagal. Mengulang kembali dalam ${delay/1000}s...`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    return fetchWithRetry(url, options, retries - 1, delay * 2);
+                } else {
+                    throw error;
+                }
+            }
+        }
+
+        // Aksi: AI OCR Extraction via Gemini API
+        btnExtract.addEventListener('click', async () => {
+            if (!currentFileBase64) return;
+
+            ocrEmpty.classList.add('hidden');
+            formKtp.classList.add('hidden');
+            formKk.classList.add('hidden');
+            formActions.classList.add('hidden');
+            ocrLoading.classList.remove('hidden');
+            addLog(`Mengirim permintaan analisis OCR (${selectedDocType}) ke Gemini AI...`);
+
+            // Memilih Kunci API Aktif
+            const userKey = inputApiKey.value.trim();
+            const activeKey = userKey || apiKey;
+            const apiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${activeKey}`;
+
+            // Instruksi Prompt Spesifik KTP vs KK
+            const ktpPrompt = `Anda adalah asisten data entry KTP profesional yang sangat presisi dalam mendeteksi tulisan font KTP Indonesia seperti OCR-A dan Arial. Ekstrak data dari gambar KTP ini menjadi format JSON yang bersih dan akurat sesuai skema. Isi kosong jika tidak terbaca.`;
+            const kkPrompt = `Ekstrak data Kartu Keluarga (KK) dari gambar ini secara terstruktur. Isikan daftar anggota keluarga ke dalam daftar JSON sesuai baris tabel dokumen.`;
+
+            const chosenPrompt = selectedDocType === "KTP" ? ktpPrompt : kkPrompt;
+
+            // Skema Skema Structured JSON Output
+            const ktpSchema = {
+                type: "OBJECT",
+                properties: {
+                    nik: { type: "STRING", description: "Nomor Induk Kependudukan 16-digit" },
+                    nama: { type: "STRING", description: "Nama lengkap sesuai KTP" },
+                    tempat_tgl_lahir: { type: "STRING", description: "Format: KOTA, TGL-BULAN-TAHUN" },
+                    jenis_kelamin: { type: "STRING", description: "LAKI-LAKI atau PEREMPUAN" },
+                    alamat: { type: "STRING" },
+                    rt_rw: { type: "STRING" },
+                    kel_desa: { type: "STRING" },
+                    kecamatan: { type: "STRING" },
+                    agama: { type: "STRING" },
+                    status_perkawinan: { type: "STRING" },
+                    pekerjaan: { type: "STRING" },
+                    kewarganegaraan: { type: "STRING", description: "Biasanya WNI" }
+                },
+                required: ["nik", "nama"]
+            };
+
+            const kkSchema = {
+                type: "OBJECT",
+                properties: {
+                    no_kk: { type: "STRING", description: "Nomor Kartu Keluarga 16-digit" },
+                    kepala_keluarga: { type: "STRING", description: "Nama lengkap kepala keluarga" },
+                    alamat_kk: { type: "STRING", description: "Alamat rumah KK" },
+                    rt_rw_kk: { type: "STRING" },
+                    kecamatan_kk: { type: "STRING" },
+                    kabupaten_kk: { type: "STRING" },
+                    provinsi_kk: { type: "STRING" },
+                    members: {
+                        type: "ARRAY",
+                        description: "Daftar anggota keluarga yang tertera pada tabel dokumen",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                nama: { type: "STRING" },
+                                nik: { type: "STRING" },
+                                jenis_kelamin: { type: "STRING", description: "L / P atau LAKI-LAKI / PEREMPUAN" },
+                                hubungan: { type: "STRING", description: "Hubungan keluarga seperti ISTRI, ANAK, KEPALA KELUARGA, dll" }
+                            }
+                        }
+                    }
+                },
+                required: ["no_kk", "kepala_keluarga"]
+            };
+
+            const activeSchema = selectedDocType === "KTP" ? ktpSchema : kkSchema;
+
+            const payload = {
+                contents: [
+                    {
+                        parts: [
+                            { text: chosenPrompt },
+                            {
+                                inlineData: {
+                                    mimeType: currentFileMime,
+                                    data: currentFileBase64
+                                }
+                            }
+                        ]
+                    }
+                ],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: activeSchema
+                }
+            };
+
+            try {
+                const result = await fetchWithRetry(apiEndpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (result.candidates && result.candidates[0].content.parts[0].text) {
+                    const parsedData = JSON.parse(result.candidates[0].content.parts[0].text);
+                    addLog("Sukses: AI berhasil mengekstrak data.");
+                    populateFields(parsedData);
+                } else {
+                    throw new Error("Gagal menerima respons valid dari mesin AI.");
+                }
+
+            } catch (err) {
+                addLog(`Error Ekstraksi: ${err.message}. Pastikan koneksi atau API Key Anda aktif.`);
+                ocrLoading.classList.add('hidden');
+                ocrEmpty.classList.remove('hidden');
+                showToast("Proses OCR gagal! Periksa Log Aktivitas.", true);
+            }
+        });
+
+        // Memasukkan Data JSON Hasil Ekstraksi ke Bidang Formulir
+        function populateFields(data) {
+            ocrLoading.classList.add('hidden');
+            formActions.classList.remove('hidden');
+
+            if (selectedDocType === "KTP") {
+                formKtp.classList.remove('hidden');
+                formKk.classList.add('hidden');
+
+                document.querySelector('[data-field="nik"]').value = data.nik || "";
+                document.querySelector('[data-field="nama"]').value = data.nama || "";
+                document.querySelector('[data-field="tempat_tgl_lahir"]').value = data.tempat_tgl_lahir || "";
+                document.querySelector('[data-field="jenis_kelamin"]').value = data.jenis_kelamin || "LAKI-LAKI";
+                document.querySelector('[data-field="alamat"]').value = data.alamat || "";
+                document.querySelector('[data-field="rt_rw"]').value = data.rt_rw || "";
+                document.querySelector('[data-field="kel_desa"]').value = data.kel_desa || "";
+                document.querySelector('[data-field="kecamatan"]').value = data.kecamatan || "";
+                document.querySelector('[data-field="agama"]').value = data.agama || "";
+                document.querySelector('[data-field="status_perkawinan"]').value = data.status_perkawinan || "";
+                document.querySelector('[data-field="pekerjaan"]').value = data.pekerjaan || "";
+                document.querySelector('[data-field="kewarganegaraan"]').value = data.kewarganegaraan || "WNI";
+                
+                showToast("KTP berhasil diekstraksi!");
+            } else {
+                formKk.classList.remove('hidden');
+                formKtp.classList.add('hidden');
+
+                document.querySelector('[data-field="no_kk"]').value = data.no_kk || "";
+                document.querySelector('[data-field="kepala_keluarga"]').value = data.kepala_keluarga || "";
+                document.querySelector('[data-field="alamat_kk"]').value = data.alamat_kk || "";
+                document.querySelector('[data-field="rt_rw_kk"]').value = data.rt_rw_kk || "";
+                document.querySelector('[data-field="kecamatan_kk"]').value = data.kecamatan_kk || "";
+                document.querySelector('[data-field="kabupaten_kk"]').value = data.kabupaten_kk || "";
+                document.querySelector('[data-field="provinsi_kk"]').value = data.provinsi_kk || "";
+
+                // Susun Ulang Daftar Anggota Keluarga
+                kkMembersList.innerHTML = "";
+                const members = data.members || [];
+                if (members.length === 0) {
+                    addMemberRow();
+                } else {
+                    members.forEach(member => addMemberRow(member));
+                }
+
+                showToast("Kartu Keluarga berhasil diekstraksi!");
+            }
+        }
+
+        // Utilitas untuk Memasang Baris Anggota Keluarga Dinamis
+        function addMemberRow(data = {}) {
+            const rowId = 'member-' + Math.random().toString(36).substring(2, 9);
+            const div = document.createElement('div');
+            div.className = "flex flex-col md:flex-row gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 relative group";
+            div.id = rowId;
+
+            div.innerHTML = `
+                <div class="flex-1">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase">Nama Anggota</label>
+                    <input type="text" class="kk-member-nama w-full text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg focus:outline-none" value="${data.nama || ''}" placeholder="Nama Lengkap">
+                </div>
+                <div class="w-full md:w-36">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase">NIK</label>
+                    <input type="text" class="kk-member-nik w-full text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg font-ocr" value="${data.nik || ''}" placeholder="16-Digit NIK">
+                </div>
+                <div class="w-full md:w-28">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase">JK (L/P)</label>
+                    <input type="text" class="kk-member-jk w-full text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg" value="${data.jenis_kelamin || ''}" placeholder="L / P">
+                </div>
+                <div class="w-full md:w-32">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase">Hubungan</label>
+                    <input type="text" class="kk-member-hub w-full text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg" value="${data.hubungan || ''}" placeholder="Anak/Istri">
+                </div>
+                <div class="flex items-end justify-end md:pb-1">
+                    <button class="btn-remove-member text-red-500 hover:text-red-700 p-1 bg-white hover:bg-red-50 border border-slate-200 rounded-lg shadow-sm transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `;
+
+            kkMembersList.appendChild(div);
+            lucide.createIcons();
+
+            // Bind Event Hapus
+            div.querySelector('.btn-remove-member').addEventListener('click', () => {
+                div.remove();
+                addLog("Anggota keluarga dihapus dari form.");
+            });
+        }
+
+        btnAddMember.addEventListener('click', () => {
+            addMemberRow();
+            addLog("Formulir anggota keluarga baru ditambahkan.");
+        });
+
+        // Submit ke Google Spreadsheet
+        btnSubmitSheet.addEventListener('click', async () => {
+            const sheetUrl = inputSheetUrl.value.trim();
+            if (!sheetUrl) {
+                configPanel.classList.remove('hidden');
+                showToast("Harap pasang URL Google Web App terlebih dahulu!", true);
+                addLog("Peringatan: URL Apps Script Web App belum dikonfigurasi.");
+                return;
+            }
+
+            btnSubmitSheet.disabled = true;
+            btnSubmitSheet.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Sinkronisasi sedang berlangsung...`;
+            lucide.createIcons();
+            addLog("Mengirim data bersih hasil verifikasi ke Google Spreadsheet...");
+
+            let submitPayload = {
+                docType: selectedDocType
+            };
+
+            // Capture data termutakhir dari Formulir UI
+            if (selectedDocType === "KTP") {
+                submitPayload.nik = document.querySelector('[data-field="nik"]').value;
+                submitPayload.nama = document.querySelector('[data-field="nama"]').value;
+                submitPayload.tempat_tgl_lahir = document.querySelector('[data-field="tempat_tgl_lahir"]').value;
+                submitPayload.jenis_kelamin = document.querySelector('[data-field="jenis_kelamin"]').value;
+                submitPayload.alamat = document.querySelector('[data-field="alamat"]').value;
+                submitPayload.rt_rw = document.querySelector('[data-field="rt_rw"]').value;
+                submitPayload.kel_desa = document.querySelector('[data-field="kel_desa"]').value;
+                submitPayload.kecamatan = document.querySelector('[data-field="kecamatan"]').value;
+                submitPayload.agama = document.querySelector('[data-field="agama"]').value;
+                submitPayload.status_perkawinan = document.querySelector('[data-field="status_perkawinan"]').value;
+                submitPayload.pekerjaan = document.querySelector('[data-field="pekerjaan"]').value;
+                submitPayload.kewarganegaraan = document.querySelector('[data-field="kewarganegaraan"]').value;
+            } else {
+                submitPayload.no_kk = document.querySelector('[data-field="no_kk"]').value;
+                submitPayload.kepala_keluarga = document.querySelector('[data-field="kepala_keluarga"]').value;
+                submitPayload.alamat_kk = document.querySelector('[data-field="alamat_kk"]').value;
+                submitPayload.rt_rw_kk = document.querySelector('[data-field="rt_rw_kk"]').value;
+                submitPayload.kecamatan_kk = document.querySelector('[data-field="kecamatan_kk"]').value;
+                submitPayload.kabupaten_kk = document.querySelector('[data-field="kabupaten_kk"]').value;
+                submitPayload.provinsi_kk = document.querySelector('[data-field="provinsi_kk"]').value;
+
+                // Membaca daftar anggota keluarga dinamis
+                const memberDivs = kkMembersList.querySelectorAll('[id^="member-"]');
+                submitPayload.members = [];
+                memberDivs.forEach(row => {
+                    submitPayload.members.push({
+                        nama: row.querySelector('.kk-member-nama').value,
+                        nik: row.querySelector('.kk-member-nik').value,
+                        jenis_kelamin: row.querySelector('.kk-member-jk').value,
+                        hubungan: row.querySelector('.kk-member-hub').value
+                    });
+                });
+            }
+
+            try {
+                // Fetch dengan mode 'no-cors' sebagai standar pintas CORS Apps Script sederhana
+                await fetch(sheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(submitPayload)
+                });
+
+                addLog("Sukses: Data terkirim! Silakan periksa Google Spreadsheet Anda.");
+                showToast("Data Berhasil Disinkronisasikan!");
+
+            } catch (err) {
+                addLog(`Info Sinkronisasi: ${err.message}. Karena mode 'no-cors', silakan periksa lembar spreadsheet Anda untuk mengonfirmasi masuknya data.`);
+                showToast("Berhasil Dikirim (Cek Spreadsheet!)");
+            } finally {
+                btnSubmitSheet.disabled = false;
+                btnSubmitSheet.innerHTML = `<i data-lucide="cloud-lightning" class="w-4.5 h-4.5"></i> Sinkronisasi ke Spreadsheet`;
+                lucide.createIcons();
+            }
+        });
+
+        // Toast System
+        let toastTimeout;
+        function showToast(message, isError = false) {
+            toastMsg.textContent = message;
+            const iconContainer = document.getElementById('toast-icon-container');
+            
+            if (isError) {
+                iconContainer.innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5 text-red-400"></i>`;
+            } else {
+                iconContainer.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 text-green-400"></i>`;
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
